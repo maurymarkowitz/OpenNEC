@@ -64,9 +64,9 @@ nec2d.exe
   OUTPUT FILE: antenna.out
 ```
 
-This works, but it is not easy to automate. As users moved to interactive programs that called existing NEC engines to run the calculations, tricks had to be used to simulate typing in those filenames. To improve on this, when the original Fortran code was ported to C in the nec2c program, the author added the ability to specify the input and output files on the command line using the new `-i` and `-o` options.
+This works, but it is not easy to automate. As users moved to interactive programs that called existing NEC engines to run the calculations, tricks had to be used to simulate typing in those filenames. This same style of interaction remained with later version of the NEC engine, NEC-4 and NEC-5.
 
-During this period, new versions of NEC were introduced, NEC-4 and NEC-5. Early versions of those systems worked like the original NEC-2, and asked the user for the file names. But later versions added command-line filenames like nec2c, but without the switches, instead the first one was the input and the second the output.
+When the original Fortran code was ported to C in the nec2c program, the author added the ability to specify the input and output files on the command line using the new `-i` and `-o` options. This makes it easier to automate. But then the original NEC-4 and 5 code was also updated to support this concept, but didn't use the switches, instead it was simply the position on the line, the first one was the input and the second the output.
 
 OpenNEC supports all of these forms. For instance, to run a deck you can:
 
