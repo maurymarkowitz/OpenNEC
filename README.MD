@@ -11,7 +11,6 @@ This software is released under the MIT license. See [LICENSE](LICENSE) for deta
 
 Introduction
 ------------
-
 OpenNEC (onec) is an implementation of the NEC-2 code written in the C programming language. NEC-2 is used to simulate the reception and transmission patterns of radio frequency antennas. The antenna's physical design is stored on a series of "cards", and a collection of cards is known as a "deck". Decks are stored in text files with a `.nec` extension, or more rarely, `.deck`.
 
 OpenNEC will read the design in the deck and can run a number of calculations to determine the antenna's performance. The output can be read directly, or exported to a text file, normally with an `.out` extension. It can also provide warnings about common design problems, and import and export decks to and from other common antenna file formats.
@@ -20,7 +19,6 @@ OpenNEC uses the latest features of modern computers and runs much faster than o
 
 Why OpenNEC?
 ------------
-
 There are many NEC-2 engines available, why should you use OpenNEC?
 
 - it uses identical code and produces identical results on Windows, macOS and Linux.
@@ -41,7 +39,6 @@ Not *this* fix or *that* extension, *all of them* - in a single, [very fast](doc
 
 Installing OpenNEC
 ------------------
-
 The latest source code and binaries can be found at:
 
 https://github.com/maurymarkowitz/OpenNEC/releases
@@ -70,7 +67,6 @@ scoop install onec
 
 Building OpenNEC
 ----------------
-
 You can also build the project from source. It is a makefile project that does not require `autoconfig` or other steps. A simple `make` in the root directory should produce a working executable on practically any unix-like system, including all known Linux varieties and any modern macOS. For platform-specific build instructions and backend selection (Accelerate/OpenBLAS/MKL/BLAS), see [BUILD](docs/BUILD.md).
 
 Windows compatibility is provided using MinGW, which needs to be installed manually. If you wish to use BLAS code (you do!), that also has to be installed manually. The same makefile is used for both Unix and Windows, and the `make` utility supplied with MinGW works perfectly. See [BUILD-WINDOWS](docs/BUILD-WINDOWS.md) for details.
@@ -79,7 +75,6 @@ Both platforms support `make install` which adds the documentation and example f
 
 Running OpenNEC
 ---------------
-
 OpenNEC includes a command-line interace, `onec`, that can be used to parse decks from the shell. In common use, it takes two file names on the command line, reads from the first and writes to the second. If only one file name is provided, it uses that as the output file with the extension `.out`. If no file names are provided, `onec` will ask for the names interactively. 
 
 For a fuller guide to the command-line interface and examples of the available flags, see the [OpenNEC User Manual](docs/OpenNEC%20user%20manual.md).
@@ -107,12 +102,10 @@ Short options with no parameters can be ganged, for instance, `-nt` or `-nta`.
 
 On Windows, `/?` is also supported as a help switch.
 
-
-
 Use `onec --batch [options] input...` to process multiple files or directories. This can be used with "glob expressions" like `*.nec` to add multiple files.
+
 Examples
 --------
-
 To run a single file:
 
 ```./onec example.nec```
