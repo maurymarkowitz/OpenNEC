@@ -66,7 +66,7 @@ nec2d.exe
 
 This works, but it is not easy to automate. As users moved to interactive programs that called existing NEC engines to run the calculations, tricks had to be used to simulate typing in those filenames. This same style of interaction remained with later version of the NEC engine, NEC-4 and NEC-5.
 
-When the original Fortran code was ported to C in the nec2c program, the author added the ability to specify the input and output files on the command line using the new `-i` and `-o` options. This makes it easier to automate. But then the original NEC-4 and 5 code was also updated to support this concept, but didn't use the switches, instead it was simply the position on the line, the first one was the input and the second the output.
+When the original Fortran code was ported to C in the nec2c program, the author added the ability to specify the input and output files on the command line using the new `-i` and `-o` options. This makes it easier to automate. But then the original NEC-4 and 5 code was also updated to support this concept, but didn't use the switches. Instead it was simply the position on the line, the first one was the input and the second the output.
 
 OpenNEC supports all of these forms. For instance, to run a deck you can:
 
@@ -83,7 +83,6 @@ onec antenna.nec report.out
 Or use the nec2c version:
 
 ```sh
-onec antenna.nec report.out
 onec -i antenna.nec -o report.out
 ```
 
@@ -93,14 +92,13 @@ Older versions of OpenNEC also supported "redirection", which let you pass in th
 onec < antenna.nec
 ```
 
-But this is the same format the original Fortran-derived programs used. To solve this problem, since version 2.5 and later allow you to specify redirection using the `-` instead of a filename, like:
+But this is the same format the original Fortran-derived programs used. To solve this problem, version 2.5 and later allow you to specify redirection using the `-` instead of a filename, like:
 
 ```sh
 onec - < antenna.nec
 ```
 
-The `-` tells OpenNEC you are passing in the file from `stdin`, and then the redirection operator, `<` actually passes in the data. You can do the same for outuput:
-
+The `-` tells OpenNEC you are passing in the file from `stdin`, and then the redirection operator, `<` passes in the data from the file. You can do the same for outuput:
 
 ```sh
 onec antenna.nec -
@@ -202,6 +200,30 @@ onec -nt problematic.nec
 onec -t antenna.nec
 ```
 
+**`-a`, `--add-rp`**
+One of the goals for OpenNEC is to run 4nec2 decks without modification. However, 4nec2 modifies decks at runtime in order to make them work in NEC-2, so the 4nec2 deck you open is not the one that actually gets processed.
+
+Among the modifications 4nec2 makes is the addition of reporting cards like RP, NE, or NH, depending on what the user selects when running a calculation. Since these are not saved into the original 4nec2 deck, decks downloaded from the 'net will often produce no output.
+
+To produce something useful, the `-a` flag can be turned on when using 4nec2 decks. If the reporting engine reaches the end of the deck and it has not seen an RP, NE, or NH, it will pretend there was an RP at the end. This produces some useful output without having to modify the original deck.
+
+The RP is a single horizontal slice at 90 degrees (flat) with samples every 1 degree for the entire 360 degrees. There is no obvious "default" pattern, so this one was selected as it gives you reasonable estimates for gain in the most common use-cases, and you can get the beamwidth at a glance.
+
+Note that this option looks for existing reporting cards first, so if they are already in the deck this option will be skipped. This means you can safely turn it on for almost any deck.
+
+```bash
+# Add default pattern if missing
+onec --add-rp antenna.nec
+
+# Or use short form
+onec -a antenna.nec
+
+# Combine with other options
+onec -a -f nec2c antenna.nec
+```
+
+### Batch Processing
+
 **`--batch`**<br>
 Process multiple input files, patterns, or directories. Each input receives a generated output filename.
 
@@ -239,28 +261,6 @@ onec --batch -j 8 -r /antenna/collection/
 ```
 
 This option is ignored when processing a single file. The optimal value depends on your CPU core count and available memory. Generally you should use a value of N that matches the number of physical cores in your system. There is no standard way to look that up in code, you will have to find it online. A value of 4 will likely work well enough on any modern machine.
-
-**`-a`, `--add-rp`**
-One of the goals for OpenNEC is to run 4nec2 decks without modification. However, 4nec2 modifies decks at runtime in order to make them work in NEC-2, so the 4nec2 deck you open is not the one that actually gets processed.
-
-Among the modifications 4nec2 makes is the addition of reporting cards like RP, NE, or NH, depending on what the user selects when running a calculation. Since these are not saved into the original 4nec2 deck, decks downloaded from the 'net will often produce no output.
-
-To produce something useful, the `-a` flag can be turned on when using 4nec2 decks. If the reporting engine reaches the end of the deck and it has not seen an RP, NE, or NH, it will pretend there was an RP at the end. This produces some useful output without having to modify the original deck.
-
-The RP is a single horizontal slice at 90 degrees (flat) with samples every 1 degree for the entire 360 degrees. There is no obvious "default" pattern, so this one was selected as it gives you reasonable estimates for gain in the most common use-cases, and you can get the beamwidth at a glance.
-
-Note that this option looks for existing reporting cards first, so if they are already in the deck this option will be skipped. This means you can safely turn it on for almost any deck.
-
-```bash
-# Add default pattern if missing
-onec --add-rp antenna.nec
-
-# Or use short form
-onec -a antenna.nec
-
-# Combine with other options
-onec -a -f nec2c antenna.nec
-```
 
 ### File Format Conversion
 
