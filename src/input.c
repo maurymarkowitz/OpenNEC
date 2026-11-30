@@ -1327,7 +1327,7 @@ void parse_key_values(context_t *ctx, card_t *card, errors_list_t *errors)
       // now decide if key is a formula name
       bool isFormula = false;
       for (int i = 0; i < NUM_FIELD_NAMES; i++) {
-        if (strcasestr(k, field_names[i]) == 0) {
+        if (strcasecmp(k, field_names[i]) == 0) {
           isFormula = true;
           break;
         }
