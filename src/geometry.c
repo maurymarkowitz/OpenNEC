@@ -1516,7 +1516,7 @@ void reproduce(context_t *ctx, double rox, double roy, double roz, double xs,
   // move the wires, if there are any
   ix = 1;
   if(ctx->geometry.num_segs > 0) {
-    int ir;
+    int ir, source_start, source_end;
     int original_n = ctx->geometry.num_segs;
 
     // get the first segment of this object
@@ -1530,6 +1530,8 @@ void reproduce(context_t *ctx, double rox, double roy, double roz, double xs,
       i1 = ctx->ngf_n_segs + 1;
 
     ix = i1;
+    source_start = i1 - 1;
+    source_end = original_n;
     if(nrpt == 0)
       k= i1-1;
     else {
@@ -1552,7 +1554,7 @@ void reproduce(context_t *ctx, double rox, double roy, double roz, double xs,
     }
 
     for(ir = 0; ir < nrp; ir++) {
-      for(i = i1-1; i < original_n; i++)  {
+      for(i = source_start; i < source_end; i++)  {
         xi= ctx->geometry.end1_x[i];
         yi= ctx->geometry.end1_y[i];
         zi= ctx->geometry.end1_z[i];
@@ -1568,19 +1570,23 @@ void reproduce(context_t *ctx, double rox, double roy, double roz, double xs,
         ctx->geometry.radius[k]= ctx->geometry.radius[i];
         ctx->geometry.tag_nums[k]= ctx->geometry.tag_nums[i];
         if(ctx->geometry.tag_nums[i] != 0)
-          ctx->geometry.tag_nums[k]= ctx->geometry.tag_nums[i] + (ir + 1) * tag_increment;
+          ctx->geometry.tag_nums[k]= ctx->geometry.tag_nums[i] + tag_increment;
 
         k++;
       } /* for( i = i1; i < data.n; i++ ) */
 
       ctx->geometry.num_segs = k;
+      source_start = source_end;
+      source_end = k;
     } /* for( ir = 0; ir < nrp; ir++ ) */
   } /* if( data.n >= n2) */
   
   // repeat the move for any patches
   if(ctx->geometry.num_patches > 0) {
-    int ii;
+    int ii, source_start, source_end;
     int original_m = ctx->geometry.num_patches;
+    source_start = 0;
+    source_end = original_m;
     i1 = 0;
     if( nrpt == 0)
       k= 0;
@@ -1604,7 +1610,7 @@ void reproduce(context_t *ctx, double rox, double roy, double roz, double xs,
     mem_realloc(ctx, (void *)&ctx->geometry.patch_card_nums, mreq);
 
     for( ii = 0; ii < nrp; ii++ ) {
-      for( i = i1; i < original_m; i++ ) {
+      for( i = source_start; i < source_end; i++ ) {
         xi= ctx->geometry.patch_x_center[i];
         yi= ctx->geometry.patch_y_center[i];
         zi= ctx->geometry.patch_z_center[i];
@@ -1630,6 +1636,8 @@ void reproduce(context_t *ctx, double rox, double roy, double roz, double xs,
       } /* for( i = i1; i < data.m; i++ ) */
 
       ctx->geometry.num_patches = k;
+      source_start = source_end;
+      source_end = k;
     } /* for( ii = 0; ii < nrp; ii++ ) */
 
   } /* if( data.m >= m2) */
