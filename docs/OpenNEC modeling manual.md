@@ -319,6 +319,16 @@ GH  tag  segs  spacing  length  a1  b1  a2  b2  wire_radius
 
 Generates a helical wire. `spacing` is the axial distance between turns (negative for left-hand helix), `length` is total axial length, `a1/b1` are the semi-axes at the start, `a2/b2` at the end (for uniform helix, a1=a2, b1=b2).
 
+#### CW: Catenary wire (NEC-4)
+
+```
+CW  tag  segs  x1  y1  z1  x2  y2  z2  radius  icat  rhm  zm
+```
+
+Added in NEC-4, CW cards generate a catenary between the endpoint coordinates and approximates it with `segs` straight wire segments of radius `radius`. `icat` selects how the catenary is specified: `1` uses the height `zm` at horizontal distance `rhm` from endpoint 1; `2` uses the signed sag `zm` below the straight endpoint chord at that distance; `3` uses `rhm` as total wire length and ignores `zm`. For `icat=1` and `2`, `rhm` must be within the horizontal span. For `icat=3`, a length no greater than the endpoint chord produces a straight wire. In all cases, if the endpoints are nearly vertical, the result will be a straight wire.
+
+The CW card has more parameters than previous cards, which were designed to fit in a 80-column punch card. This may lead to unexpected results when being used with other parsers that limit the number of fields.
+
 #### GM: Coordinate transformation (move/rotate/copy)
 
 ```

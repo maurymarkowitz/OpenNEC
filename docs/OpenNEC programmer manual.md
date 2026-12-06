@@ -1273,11 +1273,11 @@ Two functions are provided:
 /* Validate a single named field; returns result by value */
 field_validation_t validate_card_field(const card_t *card, const char *field_name);
 
-/* Validate all 11 fields of a card in one call */
-void validate_card_all_fields(const card_t *card, field_validation_t results[11]);
+/* Validate all card fields (I1..I4 and F1..F10) in one call */
+void validate_card_all_fields(const card_t *card, field_validation_t results[NUM_FIELD_NAMES]);
 ```
 
-`validate_card_field` accepts `"I1"` through `"I4"` and `"F1"` through `"F7"` as field names and returns a `field_validation_t`:
+`validate_card_field` accepts `"I1"` through `"I4"` and `"F1"` through `"F10"` as field names and returns a `field_validation_t`:
 
 ```c
 typedef struct {
@@ -1286,11 +1286,11 @@ typedef struct {
 } field_validation_t;
 ```
 
-`validate_card_all_fields` fills an 11-element array in the following order:
+`validate_card_all_fields` fills a `NUM_FIELD_NAMES`-element array, currently 14 to hold the CW card paramters, in the following order:
 
 ```
 results[0..3]  → I1..I4   (index = fieldN - 1)
-results[4..10] → F1..F7   (index = fieldN + 3)
+results[4..13] → F1..F10  (index = fieldN + 3)
 ```
 
 A severity of `NONE` means either the field is valid or no validation rule is defined for that field on that card type; the GUI treats both cases identically (no indicator shown).

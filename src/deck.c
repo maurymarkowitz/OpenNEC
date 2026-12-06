@@ -716,6 +716,8 @@ bool card_has_itag(const card_t *card)
     return true;
   if (strcmp(card->card_code, "GH") == 0)
     return true;
+  if (strcmp(card->card_code, "CW") == 0)
+    return true;
   return false;
 }
 
@@ -794,6 +796,8 @@ int max_int_fields(const card_t *card)
 
 int min_flt_fields(const card_t *card)
 {
+  if (strcmp(card->card_code, "CW") == 0)
+    return 9; // F10 is unused for ICAT=3
   // these are taken from the NEC-2 dox unless noted otherwise
   // the dox indicate optional parameters with () around the name
   if (strcmp(card->card_code, "GA") == 0)
@@ -844,6 +848,8 @@ int min_flt_fields(const card_t *card)
 
 int max_flt_fields(const card_t *card)
 {
+  if (strcmp(card->card_code, "CW") == 0)
+    return 10;
   if (strcmp(card->card_code, "GA") == 0)
     return 4; // arcs have four inputs
   if (strcmp(card->card_code, "GE") == 0)
@@ -1334,7 +1340,7 @@ static void update_card_values(context_t *ctx, deck_t *deck, errors_list_t *erro
       int max_vars = MAX_FLT_FIELDS + MAX_INT_FIELDS + num_syms;
       te_variable *vars = calloc(max_vars, sizeof(te_variable));
       int v = 0;
-      const char *flt_names[] = {"", "f1", "f2", "f3", "f4", "f5", "f6", "f7"};
+      const char *flt_names[] = {"", "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f10"};
       const char *int_names[] = {"", "i1", "i2", "i3", "i4"};
       for (int i = 1; i <= fcount; i++)
       {

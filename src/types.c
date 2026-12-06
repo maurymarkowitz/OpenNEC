@@ -33,7 +33,7 @@
 //       a switch statement
 
 char *field_names[NUM_FIELD_NAMES] = {
-  "I1", "I2", "I3", "I4", "F1", "F2", "F3", "F4", "F5", "F6", "F7"
+  "I1", "I2", "I3", "I4", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10"
 };
 
 char *comment_codes[NUM_COMMENT_CODES] = {
@@ -56,7 +56,7 @@ char *control_codes[NUM_CONTROL_CODES] = {
 // code in here somewhere.
 char *geometry_codes[NUM_GEOMETRY_CODES] = {
   "GW", "GX", "GR", "GS", "GE", "GM", \
-  "SP", "SM", "GA", "SC", "GH", "GF", "GC"
+  "SP", "SM", "GA", "SC", "GH", "GF", "GC", "CW"
 };
 
 // this is the list of extensions that onec directly supports
@@ -75,7 +75,7 @@ char *onec_codes[NUM_ONEC_CODES] = {
  * Index 0 is intentionally unused.
  */
 const char *fnames[MAX_FLT_FIELDS + 1] = {
-  "", "F1", "F2", "F3", "F4", "F5", "F6", "F7"
+  "", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10"
 };
 const char *inames[MAX_INT_FIELDS + 1] = {
   "", "I1", "I2", "I3", "I4"

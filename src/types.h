@@ -27,10 +27,10 @@
 #define MAX_INT_FIELDS 4
 #endif
 
-// NEC has 7 float fields
+// NEC cards use up to 7 float fields; the NEC-4 CW card uses 10.
 #ifndef MAX_FLT_FIELDS_DEF
 #define MAX_FLT_FIELDS_DEF
-#define MAX_FLT_FIELDS 7
+#define MAX_FLT_FIELDS 10
 #endif
 
 // OpenNEC generally allows commas or any whitespace between fields
@@ -62,7 +62,7 @@
 /* card field names, like "I1" of "F4" */
 #ifndef FIELD_NAMES_DEF
 #define FIELD_NAMES_DEF
-#define NUM_FIELD_NAMES 11
+#define NUM_FIELD_NAMES (MAX_INT_FIELDS + MAX_FLT_FIELDS)
 extern char *field_names[NUM_FIELD_NAMES];
 #endif
 
@@ -82,7 +82,7 @@ extern char *control_codes[NUM_CONTROL_CODES];
 
 #ifndef GEOMETRY_CODES_DEF
 #define GEOMETRY_CODES_DEF
-#define NUM_GEOMETRY_CODES  13
+#define NUM_GEOMETRY_CODES  14
 extern char *geometry_codes[NUM_GEOMETRY_CODES];
 #endif
 
@@ -195,7 +195,7 @@ typedef struct card_t
   char card_code[3];  /**< Two-letter NEC card mnemonic (e.g., "GW", "LD"), and the null terminator */
   
   int i[5];           /**< Integer input fields (1-based: i[1]..i[4]); formula results written here before use */
-  double f[8];        /**< Float input fields (1-based: f[1]..f[7]); formula results written here before use */
+  double f[11];       /**< Float input fields (1-based: f[1]..f[10]); formula results written here before use */
 
   int ints_used;      /**< Number of integer parameters found on this card */
   int flts_used;      /**< Number of float parameters found on this card */
@@ -206,7 +206,7 @@ typedef struct card_t
   int start_segment;  /**< Index of the first segment in the global list */
   int end_segment;    /**< Index of the last segment in the global list */
   bool int_form_inline[5]; /**< true if the integer field was defined by an inline formula (1-based) */
-  bool flt_form_inline[8]; /**< true if the float field was defined by an inline formula (1-based) */
+  bool flt_form_inline[11]; /**< true if the float field was defined by an inline formula (1-based) */
   
   char cmt_code[1];   /**< Leading comment marker if this card is commented out (e.g. '!'); '\0' if active */
   char extn_code[1];  /**< Inline/trailing extension or comment marker character (e.g. '!' or '\'') */

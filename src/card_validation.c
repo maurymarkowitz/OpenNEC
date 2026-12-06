@@ -95,6 +95,12 @@ static int parse_field_name(const char *name, int *is_int, int *idx)
       return 1;
     }
   }
+  if ((name[0] == 'F' || name[0] == 'f') && name[1] == '1' && name[2] == '0' && name[3] == '\0')
+  {
+    *is_int = 0;
+    *idx = 10;
+    return 1;
+  }
   return 0;
 }
 
@@ -613,23 +619,19 @@ field_validation_t validate_card_field(const card_t *card, const char *field_nam
 
 
 /******************************************************************************
- * validate_card_all_fields — validate all 11 fields in one call
+ * validate_card_all_fields — validate all NUM_FIELD_NAMES fields in one call
  *
  * Index mapping matches field_names[] in types.c:
- *   results[0..3]  => I1..I4  (I_idx = fieldN - 1)
- *   results[4..10] => F1..F7  (F_idx = fieldN + 3)
+ *   results[0..MAX_INT_FIELDS-1] => integer fields
+ *   results[MAX_INT_FIELDS..NUM_FIELD_NAMES-1] => float fields
  *****************************************************************************/
 
-void validate_card_all_fields(const card_t *card, field_validation_t results[11])
+void validate_card_all_fields(const card_t *card, field_validation_t results[NUM_FIELD_NAMES])
 {
-  /* I1..I4 at indices 0..3 */
-  static const char *int_names[] = {"I1", "I2", "I3", "I4"};
-  for (int n = 0; n < 4; n++)
-    results[n] = validate_card_field(card, int_names[n]);
+  for (int n = 1; n <= MAX_INT_FIELDS; n++)
+    results[n - 1] = validate_card_field(card, inames[n]);
 
-  /* F1..F7 at indices 4..10 */
-  static const char *flt_names[] = {"F1", "F2", "F3", "F4", "F5", "F6", "F7"};
-  for (int n = 0; n < 7; n++)
-    results[4 + n] = validate_card_field(card, flt_names[n]);
+  for (int n = 1; n <= MAX_FLT_FIELDS; n++)
+    results[MAX_INT_FIELDS + n - 1] = validate_card_field(card, fnames[n]);
 }
 

@@ -58,19 +58,19 @@ field_validation_t validate_card_field(const card_t *card, const char *field_nam
 /*
  * validate_card_all_fields
  *
- * Validates all 11 fields on a card in one call. Useful when a card is first
+ * Validates all card fields in one call. Useful when a card is first
  * displayed and the GUI needs to set the initial state of all field indicators.
  *
  * Results are stored at indices matching field_names[] in types.c:
  *   results[0..3]  => I1..I4
- *   results[4..10] => F1..F7
+ *   results[4..13] => F1..F10
  *
  * Equivalently: I_idx = fieldN - 1,  F_idx = fieldN + 3
  *
  * @param card     The card to validate (must not be NULL)
- * @param results  Caller-allocated array of 11 field_validation_t values
+ * @param results  Caller-allocated array of NUM_FIELD_NAMES values
  */
-void validate_card_all_fields(const card_t *card, field_validation_t results[11]);
+void validate_card_all_fields(const card_t *card, field_validation_t results[NUM_FIELD_NAMES]);
 
 
 #endif /* CARD_VALIDATION_H */

@@ -1727,6 +1727,15 @@ static int write_structure(context_t *ctx, const deck_t *deck, FILE *file)
       }
       break;
 
+    case 13: // CW card, catenary wire
+      last_patch_pending_sc = false;
+      num_wires++;
+      fprintf(ctx->output_fp,
+              "\n %5d %10.5f %10.5f %10.5f %10.5f %10.5f %10.5f %10.5f %5d %5d %5d %4d",
+              num_wires, card.f[1],card.f[2],card.f[3],card.f[4],card.f[5],card.f[6],card.f[7],
+              card.num_segments,card.start_segment,card.end_segment,card.tag);
+      break;
+
     case 1: // GX card, reflection or rotation
       last_patch_pending_sc = false;
       // decode the flags stored in the I2 value on the card
@@ -2085,7 +2094,7 @@ static int write_segments(context_t *ctx, const deck_t *deck, FILE *file)
               ctx->geometry.radius[i], ctx->geometry.seg_end1_conn[i], i + 1, ctx->geometry.seg_end2_conn[i], ctx->geometry.tag_nums[i]);
     }
 
-    if (ctx->plot.plot_type == 1)
+    if (ctx->plot.plot_type == 1 && ctx->plot_fp != NULL)
       fprintf(ctx->plot_fp, "%12.4E %12.4E %12.4E "
                             "%12.4E %12.4E %12.4E %12.4E %5d %5d %5d\n",
               ctx->geometry.x_center[i], ctx->geometry.y_center[i], ctx->geometry.z_center[i], ctx->geometry.half_len[i], xw2, yw2,

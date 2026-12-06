@@ -25,6 +25,97 @@ static void scale(context_t *ctx, double xw1);
 static int connect_segments(context_t *ctx, int ignd, outputs_list_t *outputs);
 static void finish_geometry(context_t *ctx);
 
+/* Build NEC's CW wire as straight segments placed at equal catenary arc
+ * intervals.  CW's F8/F9/F10 fields are ICAT/RHM/ZM. */
+static int catenary_wire(context_t *ctx, geometry_t *geom, int card_num,
+                         int tag, int segs, double x1, double y1, double z1,
+                         double x2, double y2, double z2, double radius,
+                         int icat, double rhm, double zm, errors_list_t *errors)
+{
+  double dx=x2-x1, dy=y2-y1, dz=z2-z1;
+  double d=hypot(dx,dy), chord=hypot(d,dz), a=0, r0=0, z0=0, sign=1;
+  char msg[MAX_ERROR_LEN];
+  if (segs < 1 || radius <= 0 || icat < 1 || icat > 3 || rhm <= 0) {
+    snprintf(msg,sizeof(msg),"CW on line %d: invalid segment count, radius, ICAT, or RHM.",card_num+1);
+    add_error(ctx,errors,msg,WARNING); return 0;
+  }
+  if (d < 1e-12 || (icat == 3 && rhm <= chord)) {
+    wire(ctx,geom,card_num,tag,segs,x1,y1,z1,x2,y2,z2,radius,1,1);
+    return 1;
+  }
+  if (icat == 3) {
+    double horiz=sqrt(fmax(0.0,rhm*rhm-dz*dz));
+    if (horiz <= d) {
+      wire(ctx,geom,card_num,tag,segs,x1,y1,z1,x2,y2,z2,radius,1,1);
+      return 1;
+    }
+    double lo=0, hi=1;
+    while (hi < 700 && sinh(hi)/hi < horiz/d) hi*=2;
+    for(int j=0;j<100;j++) { double u=(lo+hi)/2; if(sinh(u)/u < horiz/d) lo=u; else hi=u; }
+    a=d/(lo+hi);
+  } else {
+    double rm=rhm;
+    if (rm < 0 || rm > d) {
+      snprintf(msg,sizeof(msg),"CW on line %d: RHM must lie between the wire endpoints.",card_num+1);
+      add_error(ctx,errors,msg,WARNING); return 0;
+    }
+    double linez=z1+rm/d*dz;
+    double zm_target=(icat==1)?zm:linez-zm;
+    if (fabs(zm_target-linez)<1e-12) {
+      wire(ctx,geom,card_num,tag,segs,x1,y1,z1,x2,y2,z2,radius,1,1);
+      return 1;
+    }
+    sign=(zm_target < linez)?1:-1;
+    /* Solve for curvature in log(a), bracketing the requested height. */
+    double best_a=0, best_err=HUGE_VAL, prev_a=0, prev_f=0, blo=0,bhi=0;
+    bool have_prev=false;
+    for(int j=0;j<=1200;j++) {
+      double aa=exp(log(d)-20.0 + j*(40.0/1200.0));
+      double sh=sinh(d/(2*aa));
+      if (!isfinite(sh) || sh==0) continue;
+      double rr=d/2-aa*asinh(sign*dz/(2*aa*sh));
+      double zz=z1-sign*aa*cosh(rr/aa);
+      double val=zz+sign*aa*cosh((rm-rr)/aa)-zm_target;
+      if(fabs(val)<best_err){best_err=fabs(val);best_a=aa;}
+      if(have_prev && isfinite(val) && isfinite(prev_f) && ((val<=0&&prev_f>=0)||(val>=0&&prev_f<=0))) {blo=prev_a;bhi=aa;break;}
+      prev_a=aa;prev_f=val;have_prev=isfinite(val);
+    }
+    if(blo>0) {
+      double flo;
+      { double sh=sinh(d/(2*blo)); double rr=d/2-blo*asinh(sign*dz/(2*blo*sh)); flo=z1-sign*blo*cosh(rr/blo)+sign*blo*cosh((rm-rr)/blo)-zm_target; }
+      for(int j=0;j<100;j++) { double aa=sqrt(blo*bhi), sh=sinh(d/(2*aa)); if(!isfinite(sh)||sh==0) break; double rr=d/2-aa*asinh(sign*dz/(2*aa*sh)); double val=z1-sign*aa*cosh(rr/aa)+sign*aa*cosh((rm-rr)/aa)-zm_target; if((val<=0&&flo>=0)||(val>=0&&flo<=0)) bhi=aa; else {blo=aa;flo=val;} }
+      best_a=sqrt(blo*bhi);
+    }
+    if(best_a<=0 || !isfinite(best_err) || (blo==0 && best_err > 1e-6*fmax(1.0,fabs(zm_target)))) {
+      snprintf(msg,sizeof(msg),"CW on line %d: could not solve catenary parameters; using straight wire.",card_num+1);
+      add_error(ctx,errors,msg,WARNING); wire(ctx,geom,card_num,tag,segs,x1,y1,z1,x2,y2,z2,radius,1,1); return 1;
+    }
+    a=best_a;
+  }
+  if (icat==3) {
+    double sh=sinh(d/(2*a));
+    r0=d/2-a*asinh(dz/(2*a*sh));
+    z0=z1-a*cosh(r0/a);
+  } else {
+    double sh=sinh(d/(2*a));
+    r0=d/2-a*asinh(sign*dz/(2*a*sh));
+    z0=z1-sign*a*cosh(r0/a);
+  }
+  double arc=a*(sinh((d-r0)/a)+sinh(r0/a));
+  if(!isfinite(arc) || arc<=0) { wire(ctx,geom,card_num,tag,segs,x1,y1,z1,x2,y2,z2,radius,1,1); return 1; }
+  double px=x1, py=y1, pz=z1;
+  for(int k=1;k<=segs;k++) {
+    double ell=arc*k/segs;
+    double rk=r0+a*asinh(ell/a-sinh(r0/a));
+    if(k==segs) rk=d;
+    double xx=x1+rk*dx/d, yy=y1+rk*dy/d;
+    double zz=(k==segs)?z2:z0+sign*a*cosh((rk-r0)/a);
+    wire(ctx,geom,card_num,tag,1,px,py,pz,xx,yy,zz,radius,1,1);
+    px=xx;py=yy;pz=zz;
+  }
+  return 1;
+}
+
 /******************************************************************************
  * peek_next_geom
  * 
@@ -551,6 +642,14 @@ void calculate_geometry(context_t *ctx, deck_t *deck, errors_list_t *errors, out
       case 12: // GC, geometry continuation - should only appear after GW
         snprintf(msg, sizeof(msg), "GC on line %d: found outside of GW tapering context.", i + 1);
         add_error(ctx, errors, msg, WARNING);
+        continue;
+
+      case 13: // CW, NEC-4 catenary wire
+        card->start_segment = target_geom->num_segs + 1;
+        catenary_wire(ctx, target_geom, i, tag, segs, xw1, yw1, zw1,
+                      xw2, yw2, zw2, rad, (int)card->f[8], card->f[9],
+                      card->f[10], errors);
+        card->end_segment = target_geom->num_segs;
         continue;
         
       default: // error message if this isn't a comment
