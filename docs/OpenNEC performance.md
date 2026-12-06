@@ -133,7 +133,7 @@ The following numbers are a series of decks with the same geometry but different
 | r1.0  |    3,078 | 444.1 ms  | 423.1 ms | 4.7% faster |
 | full  |    4,182 | 895.7 ms  | 853.7 ms | 4.7% faster |
 
-As you can see, while the smaller decks do indeed run slower, about 8%, the actual time is so small that the difference is invisible.
+As you can see, while the smaller decks do indeed run slower, about 8%, the actual amount of time is a few milliseconds, so small that the difference is invisible.
 
 Putting it all together
 -----------------------
@@ -186,7 +186,7 @@ The simpler decks are at the top. These all have a single frequency and low segm
 
 At the bottom of the chart we see what this 0.003 second buys us, a massive improvement in large-deck and multi-frequency runs. BLAS is certainly the biggest winner, reducing runs five to twelve times. OpenMP filling also helps, but really shines when it's combined with BLAS. Total improvements on the order of 30 times are typical. sym4_r0.2, which has ~500 segments and a dozen frequencies seems like a pretty typical real-world deck; it takes 1.1 seconds in the classic code and only 0.15 seconds with everything on. This makes this fast enough for a GUI program to render real-time.
 
-So the end result seems clear: except for the very simplest and smallest decks, these additions offer very large improvements, and even on the simplest cases the downside is too tiny to worry about. 
+So the end result seems clear: except for the very simplest and smallest decks, these additions offer very large improvements, and even on the simplest cases the downside is too tiny to worry about. The only real downside is it makes the program bigger, which could effect load times on some machines.
 
 Reproduction
 ------------
