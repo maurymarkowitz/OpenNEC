@@ -177,11 +177,14 @@ void network(context_t *restrict ctx, complex double *restrict cm, int *restrict
         {
           isc1= ipnt[i]-1;
           asmx= ctx->geometry.half_len[isc1];
-          compute_current_coefficients(ctx, &rhs_batch[i*neqt]);
+          /* Patch current conversion needs N+3M entries, beyond the packed column. */
+          for( j = 0; j < neqt; j++ )
+            rhs[j]= rhs_batch[j+i*neqt];
+          compute_current_coefficients(ctx, rhs);
           for( j = 0; j < irow1; j++ )
           {
             isc1= ipnt[j]-1;
-            cmn[j+i*ndimn]= rhs_batch[i*neqt+isc1]/ asmx;
+            cmn[j+i*ndimn]= rhs[isc1]/ asmx;
           }
 
         } /* for( i = 0; i < irow1; i++ ) */
@@ -442,11 +445,14 @@ void network(context_t *restrict ctx, complex double *restrict cm, int *restrict
 
       for( i = 0; i < nteq; i++ )
       {
-        compute_current_coefficients(ctx, &rhs_batch[i*neqt]);
+        /* Patch current conversion needs N+3M entries, beyond the packed column. */
+        for( j = 0; j < neqt; j++ )
+          rhs[j]= rhs_batch[j+i*neqt];
+        compute_current_coefficients(ctx, rhs);
         for( j = 0; j < nteq; j++ )
         {
           irow1= nteqa[j]-1;
-          cmn[i+j*ndimn] += rhs_batch[i*neqt+irow1];
+          cmn[i+j*ndimn] += rhs[irow1];
         }
 
       } /* for( i = 0; i < nteq; i++ ) */

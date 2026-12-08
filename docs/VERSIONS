@@ -1,5 +1,9 @@
 OpenNEC version history
 
+Version 2.5.1 - 2026 December 8
+- added support for the CW card that builds catenaries, this is normally a post-NEC-2 feature but works fine here
+- fix buffer overruns in models with surface patches, issue #54
+
 Version 2.5.0 - 2026 November 27
 - change command line to allow "two file format", `onec infile.nec outfile.out` to match the UI of modern NEC-5
 - fix very old bug in NEC-2 with EK2 and patches, was in nec2c and inherited here

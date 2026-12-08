@@ -16,9 +16,9 @@ OpenNEC has modified the original nec2c code to support multi-threaded code. Thi
 
 One annoyance is that the performance in NEC is best when the number of threads is equal to the number of physical cores. Unfortunately, there's no standard way to know the number of cores. The code for getting the number differs across platforms, and to add confusion, many CPUs have different *types* of cores which may or may not be returned in the count.
 
-So for now, in order to get OpenNEC to deliver the best peformance for your system, you'll want to look up your machine's specs on the 'net, and find the "performance cores" number - or something like that, the name varies. You can then specify that number of threads when you run the program using command-line variables.
+So for now, in order to get OpenNEC to deliver the best peformance for your system, you'll want to look up your machine's specs on the 'net, and find the "performance cores" value. Sometimes you won't find the number specified that way, but instead the total number of cores and a number of "efficiency cores" which you have to subtract to get the performance core number.
 
-For instance, on a machine with eight performance cores, like the M2 Max, you would want to try:
+You can then specify that number of threads when you run the program using command-line variables. For instance, on a machine with eight performance cores, like the M2 Max, you would want to try:
 
 `OMP_NUM_THREADS=8 VECLIB_MAXIMUM_THREADS=8 ./onec` ...
 
