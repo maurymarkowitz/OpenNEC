@@ -145,6 +145,8 @@ See also
 --------
 Steve Burns has written a Python wrapper for OpenNEC in the pyopennec project. This lets you call OpenNEC from within Python code, including his amazing AntennaKnobs program. You can find pyopennec here: https://github.com/stevenmburns/pyopennec
 
+Sergey Sotnikov uses OpenNEC in his web-based Antenna Calculator system. You can find Antenna Calculator here: https://antcalc.ssotnikov.pro/
+
 Known limitations
 -----------------
 * NEC4 cards like CW and IS are not currently supported.
