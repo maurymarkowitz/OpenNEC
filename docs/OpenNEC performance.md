@@ -44,7 +44,7 @@ One thing you have to be careful about when doing these sorts of changes is that
 Baseline performance
 --------------------
 
-To provide a performance baseline, I attempted to run these decks with the original Fortran code from the [nec2d-SX source code](https://www.qsl.net/4nec2/supfiles.htm) found on the 4nec2 web pages, with the segment count increased to 11k and the in-deck comments stripped out. However, neither deck would run, reporting `SEGMENT CONNECTION ERROR...`. This turned out to be due to a fixed limit on the number of connections between segments, 60, which both of these files had issues with at one point or another.
+To provide a performance baseline, I attempted to run these decks with the original Fortran code from the [nec2d-SX source code](https://www.qsl.net/4nec2/supfiles.htm) found on the 4nec2 web pages, with the segment count increased to 11k and the in-deck comments stripped out. However, neither deck would run, reporting `SEGMENT CONNECTION ERROR...`. This turned out to be due to a fixed limit on the number of connections between segments, a mere 60, which both of these files had issues with at one point or another.
 
 [nec2c](https://github.com/KJ7LNW/nec2c) is a relatively direct port of the original NEC-2 Fortran code. A key improvement is that it removed various fixed-memory-size objects and made them dynamically grow with the model size - the segment connection limit is one of the things this fixed. Its times are very similar to the same decks run under nec2d, so it makes a reasonable alternative to get some baseline numbers. Here is the latest nec2c version 1.3 running these tests on an M2 Max.
 
@@ -53,7 +53,7 @@ To provide a performance baseline, I attempted to run these decks with the origi
 | LogYag | 64.68   |
 | Whip   | 396.52  |
 
-These numbers are used as "performance value 1.0" and the "Times faster" columns below are the number of times faster than these values. Larger values are better - 10 means ten times as fast, 5 means only five times as fast.
+These numbers are used as "performance value 1.0" and the "Times faster" columns below are the number of times faster than these values. Larger values are better - 10 means ten times as fast, 5 means five times as fast.
 
 Previous best
 -------------
@@ -76,14 +76,16 @@ Another NEC engine that supports BLAS and is available in source form is Tim Mol
 
 More recently, nec2++ switched from using OpenBLAS to a new system known as Eigen. This makes development much easier as it does not require you to download OpenBLAS separately, and was designed for quick compiles in projects like these. In contrast, OpenNEC uses OpenBLAS and is a bit of a pain to build. I could not find separate benchmarks for Eigen, so I built versions of both the OpenBLAS-based 1.7.7 and the Eigen-based 2.0.0 for comparison.
 
-First up, 1.7.7 without OpenBLAS. All of these numbers are for the fastest of three runs:
+The following measurements are the fastest of five runs using the nec2++ code built on the M2 Studio with OpenBLAS. The whip was run from a temporary copy of the deck with apostrophe comments removed (which nec2++ doesn't support), and the wire-intersection check was disabled because it rejects the mesh.
+
+First up, 1.7.7 without OpenBLAS. All of these numbers are for the fastest of five runs:
 
 | Deck   | Seconds | Times faster |
 |--------|--------:|-------------:|
 | LogYag | 75.40   | 0.86         |
 | Whip   | 436.84  | 0.91         |
 
-It is somewhat surprising to see the drop in performance compared to the Fortran version. nec2++ is not that much different from OpenNEC in basic layout and should produce similar results. It seems unlikely that using C++ as opposed to "pure C" in OpenNEC could explain this. This deserves some exploration, as it suggests there are improvements available here.
+It is somewhat surprising to see the drop in performance compared to the nec2c version. nec2++ is not that much different from nec2c in basic layout and should produce similar results. It seems unlikely that using C++ as opposed to "pure C" could explain this. This deserves some exploration, as it suggests there are improvements available here.
 
 Next up is 1.7.7 using OpenBLAS:
 
@@ -94,21 +96,21 @@ Next up is 1.7.7 using OpenBLAS:
 
 Much better! Again, we can't compare these directly with the NEC/MP times because this is a different machine, and it's quite powerful, but it appears close enough that we should be OK using it as a proxy.
 
-So finally, 2.0.0 using Eigen in place of OpenBLAS, best of five:
+So finally, 2.0.0 using Eigen in place of OpenBLAS. This is basically an implementation of BLAS-like code, but using C++ and OpenMP to handle threading instead of doing all of that internally in BLAS Fortran code. These runs used `OMP_NUM_THREADS=8` and `OPENBLAS_NUM_THREADS=8`, which is suitable for this machine, an M2 Max. 
 
 | Deck   | Seconds | Times faster |
 |--------|--------:|-------------:|
 | LogYag | 24.60   | 2.6          |
 | Whip   | 52.20   | 7.6          |
 
-So the Eigen version is roughly similar to using OpenBLAS, to the point that it's likely statistical noise. This contrasts with comments I saw online where Eigen generally underperformed OpenBLAS, but my feeling is that only occurs at very large matrix sizes and that doesn't apply here. The Eigen conversion seems worthwhile, and I will be exploring this option for OpenNEC in the future.
+So the Eigen version is roughly similar to using OpenBLAS, to the point that any differences might be statistical noise. This contrasts with comments I saw online where Eigen generally underperformed OpenBLAS, but my feeling is that only occurs at very large matrix sizes and that doesn't apply here. The Eigen conversion seems worthwhile, and I will be exploring this option for OpenNEC in the future.
 
 momwire results
 ---------------
 
 momwire is based on a modified version of the nec2++ code, and many of the improvements in OpenNEC trace back to Steve's helpful comments. In particular, it introduced the concept of using OpenMP to fill the calculation matrix, which is not as lengthy a process as the actual BLAS solve, but still long enough that parallelizing it has very positive effects on the overall performance.
 
-The following measurements are the fastest of five runs using the nec2++ code built on the M2 Studio with OpenBLAS, LAPACK and OpenMP, and `OMP_NUM_THREADS=8` and `OPENBLAS_NUM_THREADS=8`, suitable for the testing machine. The whip was run from a temporary copy with apostrophe comments removed, and the wire-intersection check was disabled because it rejects the mesh.
+So here is the momwire version of nec2++ using the same `OMP_NUM_THREADS=8` and `OPENBLAS_NUM_THREADS=8` settings and modified whip deck:
 
 | Deck   | Seconds | Times faster |
 |--------|--------:|-------------:|
@@ -131,16 +133,16 @@ The reason this effects the whip so much is because the ground plane has so much
 OpenNEC results
 ---------------
 
-Now let's compare all of these results with OpenNEC. These numbers are from version 2.4.2 built as a production binary using the clang complier, `-O2` optimization, Apple Accelerate (which contains BLAS) and OpenMP. Both decks were run five times with `OMP_NUM_THREADS=8` and `VECLIB_MAXIMUM_THREADS=8`, which matches the 8-core system, and the times below are the fastest of the five.
+Now let's compare all of these results with OpenNEC. These numbers are from version 2.4.2 built as a production binary using the clang complier, `-O2` optimization, Apple Accelerate (which contains BLAS) and OpenMP. Both decks were run five times with `OMP_NUM_THREADS=8` and `VECLIB_MAXIMUM_THREADS=8`, the latter being the Accelerate version of the values used above.
 
 | Deck   | Seconds | Times faster |
 |--------|--------:|-------------:|
 | LogYag | 4.60    | 14.1         |
 | Whip   | 12.35   | 32.1         |
 
-OpenMP is as much as 30 times faster than the nec2c baseline, three or more times faster than the previous record holder NEC/MP, and is about 50% faster than nec2++.
+OpenMP is as much as 30 times faster than the nec2c baseline, three or more times faster than the previous record holder NEC/MP, and is about 50% faster than momwire's nec2++.
 
-OpenNEC 2.4.2 added the fill reuse feature as well, but also added a twist of its own. There is some overhead in deciding whether or not to attempt reuse, it has to calculate many entries and test them before it can say whether or not to fall back. In OpenNEC, there is an additional test that samples a small sub-set of the matrix, about 20,000 items out of the (often) hundreds of thousands, and if they mostly don't match then it's not going to work and it stops trying before calculating too many points.
+OpenNEC 2.4.2 added the fill reuse feature as well, but also added a twist of its own. There is some overhead in deciding whether or not to attempt reuse, it has to calculate many entries and test them before it can say whether or not to fall back to the original code. In OpenNEC, there is an additional test that samples a small sub-set of the matrix, about 20,000 items out of the (often) hundreds of thousands or millions, and if they mostly don't match then it's not going to work and it stops trying before calculating too many points.
 
 With fill reuse and the early-exit test enabled, the fastest times from five runs follow.
 
@@ -151,7 +153,9 @@ With fill reuse and the early-exit test enabled, the fastest times from five run
 
 The small effect of the early exit is visible here, barely, as the LogYag takes only 2/100th longer to run as opposed to as much as 5/10ths of a second without the early exit.
 
-It is curious that OpenNEC outperforms nec2++ by this much. The two programs come from different backgrounds, but do basically the same things internally and have the same optimizations applied. OpenBLAS on this machine is a bit slower than the Accelerate version so that explains *some* of it. OpenNEC also has some differences in the way it sends geometery into the calculation side, it is wavelength based in places that nec2++ uses meters, but that shouldn't have much effect here.
+It is curious that OpenNEC outperforms momwire nec2++ by this much. However, the numbers are not out of line with the difference seen between nec2c and nec2++,
+
+The two programs come from different backgrounds, but do basically the same things internally and have the same optimizations applied. OpenBLAS on this machine is a bit slower than the Accelerate version so that explains *some* of it. OpenNEC also has some differences in the way it sends geometery into the calculation side, it is wavelength based in places that nec2++ uses meters, but that shouldn't have much effect here.
 
 More experimentation is warranted!
 
@@ -170,7 +174,7 @@ The following numbers are a series of decks with the same geometry but different
 | r1.0  |    3,078 | 444.1 ms  | 423.1 ms | 4.7% faster |
 | full  |    4,182 | 895.7 ms  | 853.7 ms | 4.7% faster |
 
-As you can see, while the smaller decks do indeed run slower, about 8%, the actual amount of time is a few milliseconds, so small that the difference is invisible.
+As you can see, while the smaller decks do indeed run slower, about 8%, the actual amount of *time* is a few milliseconds, so small that the difference is invisible.
 
 Putting it all together
 -----------------------
