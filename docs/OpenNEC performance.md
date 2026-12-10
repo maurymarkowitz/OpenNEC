@@ -44,7 +44,9 @@ Baseline performance
 
 To provide a performance baseline, I attempted to run these decks with the original Fortran code from the [nec2d-SX source code](https://www.qsl.net/4nec2/supfiles.htm) found on the 4nec2 web pages, with the segment count increased to 11k and the in-deck comments stripped out. However, neither deck would run, reporting `SEGMENT CONNECTION ERROR...`. This turned out to be due to a fixed limit on the number of connections between segments, a mere 60, which both of these files had issues with at one point or another.
 
-[nec2c](https://github.com/KJ7LNW/nec2c) is a relatively direct port of the original NEC-2 Fortran code. A key improvement is that it removed various fixed-memory-size objects and made them dynamically grow with the model size - the segment connection limit is one of the things this fixed. Its times are very similar to the same decks run under nec2d, so it makes a reasonable alternative to get some baseline numbers. Here is the latest nec2c version 1.3 running these tests on an M2 Max.
+[nec2c](https://github.com/KJ7LNW/nec2c) is a relatively direct port of the original NEC-2 Fortran code. A key improvement is that it removed various fixed-memory-size objects and made them dynamically grow with the model size - the segment connection limit is one of the things this fixed. Its times are very similar to the same decks run under nec2d, so it makes a reasonable alternative to get some baseline numbers.
+
+Here is the latest nec2c version 1.3 running these tests on an M2 Max. All of the following tests are run five times each, and the fastest time is reported.
 
 | Deck   | Seconds |
 |--------|--------:|
@@ -72,11 +74,9 @@ NEC2++ results
 
 Another NEC engine that supports BLAS and is available in source form is Tim Molteno's [nec2++ project](https://github.com/tmolteno/necpp). This program is similar to OpenNEC in concept, in that it is a modernized version of the NEC system using modern languages, libraries and tools. I expect its performance is similar enough to NEC2/MP on this machine to act as a proxy for that system as well.
 
-More recently, nec2++ switched from using OpenBLAS to a new system known as Eigen. This makes development much easier as it does not require you to download OpenBLAS separately, and was designed for quick compiles in projects like these. In contrast, OpenNEC uses OpenBLAS and is a bit of a pain to build. I could not find separate benchmarks for Eigen, so I built versions of both the OpenBLAS-based 1.7.7 and the Eigen-based 2.0.0 for comparison.
+The following measurements use the nec2++ code built on the M2 Studio. The whip was run from a temporary copy of the deck with apostrophe comments removed (which nec2++ doesn't support), and the wire-intersection check was disabled because it rejects the mesh.
 
-The following measurements are the fastest of five runs using the nec2++ code built on the M2 Studio with OpenBLAS. The whip was run from a temporary copy of the deck with apostrophe comments removed (which nec2++ doesn't support), and the wire-intersection check was disabled because it rejects the mesh.
-
-First up, 1.7.7 without OpenBLAS. All of these numbers are for the fastest of five runs:
+First up, 1.7.7 without OpenBLAS:
 
 | Deck   | Seconds | Times faster |
 |--------|--------:|-------------:|
@@ -85,16 +85,18 @@ First up, 1.7.7 without OpenBLAS. All of these numbers are for the fastest of fi
 
 It is somewhat surprising to see the drop in performance compared to the nec2c version. nec2++ is not that much different from nec2c in basic layout and should produce similar results. It seems unlikely that using C++ as opposed to "pure C" could explain this. This deserves some exploration, as it suggests there are improvements available here.
 
-Next up is 1.7.7 using OpenBLAS:
+Next up is 1.7.7 using OpenBLAS. These runs used `OMP_NUM_THREADS=8` and `OPENBLAS_NUM_THREADS=8`, which is suitable for this machine, an M2 Max with eight performance cores:
 
 | Deck   | Seconds | Times faster |
 |--------|--------:|-------------:|
 | LogYag | 23.84   | 2.7          |
 | Whip   | 51.91   | 7.6          |
 
-Much better! Again, we can't compare these directly with the NEC/MP times because this is a different machine, and it's quite powerful, but it appears close enough that we should be OK using it as a proxy.
+Much better! Again, we can't compare these directly with the NEC/MP times because this is a different machine, but at least in terms of relative performance we see something useful - these numbers improved about 8 times on an eight-core machine, so that is very good indeed.
 
-So finally, 2.0.0 using Eigen in place of OpenBLAS. This is basically an implementation of BLAS-like code, but using C++ and OpenMP to handle threading instead of doing all of that internally in BLAS Fortran code. These runs used `OMP_NUM_THREADS=8` and `OPENBLAS_NUM_THREADS=8`, which is suitable for this machine, an M2 Max. 
+More recently, nec2++ switched from using OpenBLAS to a new system known as Eigen. This is basically an implementation of BLAS-like code, but using C++ and OpenMP to handle threading instead of doing all of that internally in BLAS Fortran code. This makes development much easier as it does not require you to download OpenBLAS separately, and was designed for quick compiles in projects like these. In contrast, OpenNEC uses OpenBLAS and is a bit of a pain to build, especially on Windows.
+
+So finally, here is 2.0.0 using Eigen in place of OpenBLAS, with the same threading settings:
 
 | Deck   | Seconds | Times faster |
 |--------|--------:|-------------:|
@@ -131,16 +133,16 @@ The reason this effects the whip so much is because the ground plane has so much
 OpenNEC results
 ---------------
 
-Now let's compare all of these results with OpenNEC. These numbers are from version 2.4.2 built as a production binary using the clang complier, `-O2` optimization, Apple Accelerate (which contains BLAS) and OpenMP. Both decks were run five times with `OMP_NUM_THREADS=8` and `VECLIB_MAXIMUM_THREADS=8`, the latter being the Accelerate version of the values used above.
+Now let's compare all of these results with OpenNEC. These numbers are from version 2.4.2 built as a production binary using the clang complier, `-O2` optimization, Apple Accelerate (which contains BLAS) and OpenMP. Both decks were run with `OMP_NUM_THREADS=8` and `VECLIB_MAXIMUM_THREADS=8`:
 
 | Deck   | Seconds | Times faster |
 |--------|--------:|-------------:|
 | LogYag | 4.60    | 14.1         |
 | Whip   | 12.35   | 32.1         |
 
-OpenMP is as much as 30 times faster than the nec2c baseline, three or more times faster than the previous record holder NEC/MP, and is about 50% faster than momwire's nec2++.
+The OpenMP version is as much as 30 times faster than the nec2c baseline, three or more times faster than the previous record holder NEC/MP, and about 50% faster than momwire's nec2++.
 
-OpenNEC 2.4.2 added the fill reuse feature as well, but also added a twist of its own. There is some overhead in deciding whether or not to attempt reuse, it has to calculate many entries and test them before it can say whether or not to fall back to the original code. In OpenNEC, there is an additional test that samples a small sub-set of the matrix, about 20,000 items out of the (often) hundreds of thousands or millions, and if they mostly don't match then it's not going to work and it stops trying before calculating too many points.
+OpenNEC 2.4.2 added the fill reuse feature as well, but also added a twist of its own. There is some overhead in deciding whether or not to attempt reuse, it has to calculate many entries and test them before it can say whether or not to fall back to the original code. In OpenNEC, there is an additional test that samples a small sub-set of the matrix, about 20,000 items out of the (often) millions, and if they mostly don't match then it's not going to work and it stops trying before calculating too many points.
 
 With fill reuse and the early-exit test enabled, the fastest times from five runs follow.
 
@@ -151,9 +153,7 @@ With fill reuse and the early-exit test enabled, the fastest times from five run
 
 The small effect of the early exit is visible here, barely, as the LogYag takes only 2/100th longer to run as opposed to as much as 5/10ths of a second without the early exit.
 
-It is curious that OpenNEC outperforms momwire nec2++ by this much. However, the numbers are not out of line with the difference seen between nec2c and nec2++,
-
-The two programs come from different backgrounds, but do basically the same things internally and have the same optimizations applied. OpenBLAS on this machine is a bit slower than the Accelerate version so that explains *some* of it. OpenNEC also has some differences in the way it sends geometery into the calculation side, it is wavelength based in places that nec2++ uses meters, but that shouldn't have much effect here.
+It is curious that OpenNEC outperforms momwire nec2++ by this much. Accelerate is faster than OpenBLAS on this platform, but it is a small difference, typically around 10%, so that does not explain it. It is also difficult to point to C++ as the cause, I would expect minor differences, but nothing like this. OpenNEC also has some differences in the way it sends geometery into the calculation side, it is wavelength based in places that nec2++ uses meters, but that shouldn't have much (or any) effect here.
 
 More experimentation is warranted!
 
@@ -219,11 +219,13 @@ To help reduce testing noise, each test was run five times and the values below 
 | LogYag                    |     1353 |          65 |  65.097981 |    10.533438 |       59.910743 |           4.785790 |  4.576293 |
 | Whip                      |     4392 |          13 | 383.550718 |    30.785950 |      364.814280 |          11.699242 |  9.463203 |
 
-Crunching the numbers, the average overhead for using BLAS and OpenMP is about 0.003 seconds. That is absolutely a cost worth paying. Reuse, which only applies in certain cases as could be a downside on many decks, turns out to take about 0.0008 seconds on average, but that's so small it might be statistical noise. Based on these results, turning on and leaving on all of these features is a good idea.
+The simpler decks are at the top. These all have a single frequency and low segment counts so none of the improvments really have any effect and could actually hurt. Yet even in these examples the cost is too low to worry about.
 
-The simpler decks are at the top. These all have a single frequency and low segment counts so these improvements don't really help. Yet even in these examples the cost is too low to worry about. For instance, example5 takes 0.006 seconds to run using the classic code, and turning on all the features makes that rise to 0.009 seconds, about 50% longer - but the real-world performance is still "effectively instantaneous" from the user's perspective The worse case in the single-frequency examples is 11_gn2_low_height, which takes 0.020797 in classic and 0.023861 with everything on. That's still well within the area that the user will be able to use these in real-time.
+For instance, example5 takes 0.006 seconds to run using the classic code, and turning on all the features makes that rise to 0.009 seconds, about 50% longer - but the actual time difference is 3/1000ths of a second and the real-world performance is still "effectively instantaneous" from the user's perspective. The worse case in the single-frequency examples is 11_gn2_low_height, which takes 0.020797 in classic and 0.023861 with everything on. That's still well within the area that the user will be able to use these in real-time.
 
 At the bottom of the chart we see what this 0.003 second buys us, a massive improvement in large-deck and multi-frequency runs. BLAS is certainly the biggest winner, reducing runs five to twelve times. OpenMP filling also helps, but really shines when it's combined with BLAS. Total improvements on the order of 30 times are typical. sym4_r0.2, which has ~500 segments and a dozen frequencies seems like a pretty typical real-world deck; it takes 1.1 seconds in the classic code and only 0.15 seconds with everything on. This makes this fast enough for a GUI program to render real-time.
+
+Crunching the numbers, the average overhead for using BLAS and OpenMP is about 0.003 seconds. That is absolutely a cost worth paying. Reuse, which only applies in certain cases as could be a downside on many decks, turns out to take about 0.0008 seconds on average, but that's so small it might be statistical noise. Based on these results, turning on and leaving on all of these features is a good idea.
 
 So the end result seems clear: except for the very simplest and smallest decks, these additions offer very large improvements, and even on the simplest cases the downside is too tiny to worry about. The only real downside is it makes the program bigger, which could effect load times on some machines.
 
