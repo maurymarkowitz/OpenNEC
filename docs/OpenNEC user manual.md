@@ -26,8 +26,6 @@ Installation
 
 OpenNEC can be installed using pre-built binaries or compiled from source. Detailed installation instructions are available in the main [README](../README.MD).
 
-### Quick Install
-
 **macOS and Linux (using Homebrew):**
 ```bash
 brew tap maurymarkowitz/tap https://github.com/maurymarkowitz/homebrew-tap
