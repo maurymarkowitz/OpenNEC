@@ -7,8 +7,6 @@ OpenNEC has added several performance improvements using these decks to guide de
 
 Simply put: OpenNEC is *dramatically* faster than older engines, often on the order of 15 to 40 times!
 
-The decks and the benchmark script used to measure them can be found in [`tests/benchmark_tests/`](../tests/benchmark_tests/). See the instructions at the end on how to run these on your platform.
-
 Thread settings
 ---------------
 
