@@ -16,13 +16,13 @@ The performance in NEC is best when the number of threads is equal to the number
 
 So for now, in order to get OpenNEC to deliver the best peformance for your system, you'll want to look up your machine's specs on the 'net, and find the "performance cores" value. Sometimes you won't find the number specified that way, but instead the total number of cores and a number of "efficiency cores" which you have to subtract to get the performance core number.
 
-You can then specify that number of threads when you run the program using command-line variables. For instance, on a machine with eight performance cores, like the M2 Max, you would want to try:
-
-`OMP_NUM_THREADS=8 VECLIB_MAXIMUM_THREADS=8 ./onec` ...
-
-The only change for other Unix systems and Windows is the name of the second variable:
+You can then specify that number of threads when you run the program using command-line variables. For instance, on a machine with eight performance cores, you would want to try:
 
 `OMP_NUM_THREADS=8 OPENBLAS_NUM_THREADS=8 ./onec` ...
+
+If you're running on the Mac, the only difference is the name of the second variable:
+
+`OMP_NUM_THREADS=8 VECLIB_MAXIMUM_THREADS=8 ./onec` ...
 
 You'll want to experiment with the numbers; some machines prefer a larger number than the number of cores, and others strongly prefer smaller, but the majority seem to want threads = cores.
 
