@@ -466,7 +466,7 @@ void calculate_geometry(context_t *ctx, deck_t *deck, errors_list_t *errors, out
             y3 = deck->cards[next_idx].f[2];
             z3 = deck->cards[next_idx].f[3];
             i = next_idx; // skip the SC card next time through the main loop
-            patch(ctx, target_geom, i, tag, segs, xw1, yw1, zw1, xw2, yw2, zw2, x3, y3, z3, 0.0, 0.0, 0.0);
+            patch(ctx, target_geom, i, tag, segs + 1, xw1, yw1, zw1, xw2, yw2, zw2, x3, y3, z3, 0.0, 0.0, 0.0);
           } /* ns == 2 */
           // if it's not a triangle, we have to loop over the following cards
           else {
@@ -478,7 +478,7 @@ void calculate_geometry(context_t *ctx, deck_t *deck, errors_list_t *errors, out
             y4 = deck->cards[next_idx].f[5];
             z4 = deck->cards[next_idx].f[6];
             i = next_idx;
-            patch(ctx, target_geom, i, tag, segs, xw1, yw1, zw1, xw2, yw2, zw2, x3, y3, z3, x4, y4, z4);
+            patch(ctx, target_geom, i, tag, segs + 1, xw1, yw1, zw1, xw2, yw2, zw2, x3, y3, z3, x4, y4, z4);
             
             // if it was segs=1 we are done at this point, for segs=3 there's more,
             // so loop until we run out of following SC's
@@ -498,7 +498,7 @@ void calculate_geometry(context_t *ctx, deck_t *deck, errors_list_t *errors, out
               y4 = deck->cards[next_idx].f[5];
               z4 = deck->cards[next_idx].f[6];
               i = next_idx;
-              patch(ctx, target_geom, i, tag, segs, xw1, yw1, zw1, xw2, yw2, zw2, x3, y3, z3, x4, y4, z4);
+              patch(ctx, target_geom, i, tag, segs + 1, xw1, yw1, zw1, xw2, yw2, zw2, x3, y3, z3, x4, y4, z4);
             } /* while cards are SC's */
           }/* ns = 2 */
         } /* ns > 0 */
